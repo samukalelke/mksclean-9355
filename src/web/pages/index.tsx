@@ -7,7 +7,7 @@ const products = [
     name: "Aspirador Portátil MKS",
     price: "R$ 189,90",
     rating: 5,
-    image: "./cfa17806-0c10-4400-849b-4c5e9f7910d9.jpg",
+    image: "./Amazon.com_-_Auloea_Wireless_Mini_Car_Vacuum_Cleaner(400g_....png",
     isStar: true,
   },
   {
@@ -15,21 +15,21 @@ const products = [
     name: "Suporte de Celular Magnético",
     price: "R$ 79,90",
     rating: 5,
-    image: null,
+    image: "./Amazon.com__Bestrix_Premium_Magnetic_Phone_Mount_for_Car_–_Car_....png",
   },
   {
     id: 3,
     name: "Aromatizante Premium",
     price: "R$ 49,90",
     rating: 5,
-    image: null,
+    image: "./Amazon.com__Ceeniu_Car_Air_Freshener,_CF3_Luxury_Perfume_Refill_....png",
   },
   {
     id: 4,
     name: "Gel de Limpeza",
     price: "R$ 39,90",
     rating: 5,
-    image: null,
+    image: "./Sticky_Icky_Car_Cleaning_Gel_2-Pack___Chemical_Guys.png",
   },
 ];
 
@@ -120,7 +120,8 @@ const StickyVideoWidget = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [swipeOffset, setSwipeOffset] = useState(0);
-  const videoRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   // Detect mobile device
   useEffect(() => {
@@ -169,6 +170,18 @@ const StickyVideoWidget = () => {
     setTouchStart(null);
   };
 
+  // Toggle play/pause
+  const togglePlayPause = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+      } else {
+        videoRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
+
   if (!isVisible) return null;
 
   // Mobile-optimized classes
@@ -180,9 +193,12 @@ const StickyVideoWidget = () => {
     ? "w-full max-w-[280px] mx-auto aspect-[9/16] rounded-2xl overflow-hidden"
     : "w-full max-w-xs mx-auto aspect-[9/16] rounded-2xl overflow-hidden";
 
+  // Sample car vacuum demonstration video (vertical format)
+  const videoUrl = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4";
+
   return (
     <div
-      ref={videoRef}
+      ref={containerRef}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -196,21 +212,21 @@ const StickyVideoWidget = () => {
       } : undefined}
     >
       <div className="relative w-full h-full bg-[#1a1a1a]">
-        {/* Video Placeholder */}
-        <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#2a2a2a] to-[#1a1a1a]">
-          <div className="text-center">
-            <div className={`mx-auto mb-2 rounded-full bg-[#00ffff]/20 flex items-center justify-center ${
-              isMinimized && isMobile ? "w-10 h-10" : "w-16 h-16 mb-3"
-            }`}>
-              <svg className={`text-[#00ffff] ${isMinimized && isMobile ? "w-5 h-5" : "w-8 h-8"}`} fill="currentColor" viewBox="0 0 24 24">
-                <path d="M8 5v14l11-7z" />
-              </svg>
-            </div>
-            {!(isMinimized && isMobile) && (
-              <p className="text-[#00ffff] text-sm font-medium">Vídeo Demo</p>
-            )}
-          </div>
-        </div>
+        {/* Actual Video */}
+        <video
+          ref={videoRef}
+          src={videoUrl}
+          className="absolute inset-0 w-full h-full object-cover"
+          autoPlay
+          muted
+          loop
+          playsInline
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
+        />
+
+        {/* Gradient overlay for better control visibility */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
 
         {/* Swipe indicator for mobile minimized state */}
         {isMinimized && isMobile && (
@@ -226,8 +242,8 @@ const StickyVideoWidget = () => {
           isMinimized && isMobile ? "bottom-1" : "bottom-2"
         }`}>
           <button
-            onClick={() => setIsPlaying(!isPlaying)}
-            className={`rounded-full bg-black/50 flex items-center justify-center active:bg-black/80 transition ${
+            onClick={togglePlayPause}
+            className={`rounded-full bg-black/50 flex items-center justify-center active:bg-black/80 transition backdrop-blur-sm ${
               isMobile ? "w-10 h-10" : "w-8 h-8"
             } ${isMinimized && isMobile ? "w-8 h-8" : ""}`}
           >
@@ -244,7 +260,7 @@ const StickyVideoWidget = () => {
           {isMinimized && (
             <button
               onClick={() => setIsVisible(false)}
-              className={`rounded-full bg-black/50 flex items-center justify-center active:bg-black/80 transition ${
+              className={`rounded-full bg-black/50 flex items-center justify-center active:bg-black/80 transition backdrop-blur-sm ${
                 isMobile ? "w-10 h-10" : "w-8 h-8"
               } ${isMinimized && isMobile ? "w-8 h-8" : ""}`}
             >
@@ -301,8 +317,16 @@ function Index() {
 
       {/* Hero Section */}
       <section className="min-h-screen flex items-center pt-20 relative overflow-hidden">
-        {/* Background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0a0a0a] via-[#0a0a0a] to-[#001a1a] pointer-events-none" />
+        {/* Background image */}
+        <div className="absolute inset-0 pointer-events-none">
+          <img 
+            src="./Interior_Car_Detailing__The_Details_are_in_the_Service!.png" 
+            alt="" 
+            className="w-full h-full object-cover opacity-30"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a] via-[#0a0a0a]/90 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-[#0a0a0a]/80" />
+        </div>
         <div className="absolute top-1/4 right-0 w-96 h-96 bg-[#00ffff]/5 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#00ffff]/3 rounded-full blur-3xl pointer-events-none" />
 
