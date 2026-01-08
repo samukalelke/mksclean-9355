@@ -112,63 +112,131 @@ const ProductCard = ({ product }: { product: typeof products[0] }) => (
   </div>
 );
 
-// Sticky Video Widget Component
+// Sticky Video Widget Component with Mobile Optimization
 const StickyVideoWidget = () => {
   const [isMinimized, setIsMinimized] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isVisible, setIsVisible] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [swipeOffset, setSwipeOffset] = useState(0);
   const videoRef = useRef<HTMLDivElement>(null);
 
+  // Detect mobile device
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  // Handle scroll for minimizing
   useEffect(() => {
     const handleScroll = () => {
       const scrollY = window.scrollY;
-      if (scrollY > 300 && !isMinimized) {
+      const threshold = isMobile ? 200 : 300;
+      if (scrollY > threshold && !isMinimized) {
         setIsMinimized(true);
-      } else if (scrollY <= 300 && isMinimized) {
+      } else if (scrollY <= threshold && isMinimized) {
         setIsMinimized(false);
       }
     };
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [isMinimized]);
+  }, [isMinimized, isMobile]);
+
+  // Swipe to dismiss handler
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!isMinimized) return;
+    setTouchStart(e.touches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isMinimized || touchStart === null) return;
+    const diff = e.touches[0].clientX - touchStart;
+    // Only allow swipe right (positive diff) on mobile
+    if (diff > 0) {
+      setSwipeOffset(Math.min(diff, 150));
+    }
+  };
+
+  const handleTouchEnd = () => {
+    if (swipeOffset > 80) {
+      setIsVisible(false);
+    }
+    setSwipeOffset(0);
+    setTouchStart(null);
+  };
 
   if (!isVisible) return null;
+
+  // Mobile-optimized classes
+  const minimizedClasses = isMobile
+    ? "fixed bottom-24 right-4 w-24 h-40 z-40 rounded-xl overflow-hidden shadow-2xl"
+    : "fixed bottom-20 left-4 w-32 h-56 z-40 rounded-xl overflow-hidden shadow-2xl";
+
+  const expandedClasses = isMobile
+    ? "w-full max-w-[280px] mx-auto aspect-[9/16] rounded-2xl overflow-hidden"
+    : "w-full max-w-xs mx-auto aspect-[9/16] rounded-2xl overflow-hidden";
 
   return (
     <div
       ref={videoRef}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
       className={`transition-all duration-500 ease-out ${
-        isMinimized
-          ? "fixed bottom-20 left-4 w-32 h-56 z-40 rounded-xl overflow-hidden shadow-2xl"
-          : "w-full max-w-xs mx-auto aspect-[9/16] rounded-2xl overflow-hidden"
+        isMinimized ? minimizedClasses : expandedClasses
       }`}
+      style={isMinimized && swipeOffset > 0 ? {
+        transform: `translateX(${swipeOffset}px)`,
+        opacity: 1 - (swipeOffset / 150),
+        transition: swipeOffset > 0 ? 'none' : undefined
+      } : undefined}
     >
       <div className="relative w-full h-full bg-[#1a1a1a]">
         {/* Video Placeholder */}
         <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#2a2a2a] to-[#1a1a1a]">
           <div className="text-center">
-            <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-[#00ffff]/20 flex items-center justify-center">
-              <svg className="w-8 h-8 text-[#00ffff]" fill="currentColor" viewBox="0 0 24 24">
+            <div className={`mx-auto mb-2 rounded-full bg-[#00ffff]/20 flex items-center justify-center ${
+              isMinimized && isMobile ? "w-10 h-10" : "w-16 h-16 mb-3"
+            }`}>
+              <svg className={`text-[#00ffff] ${isMinimized && isMobile ? "w-5 h-5" : "w-8 h-8"}`} fill="currentColor" viewBox="0 0 24 24">
                 <path d="M8 5v14l11-7z" />
               </svg>
             </div>
-            <p className="text-[#00ffff] text-sm font-medium">Vídeo Demo</p>
+            {!(isMinimized && isMobile) && (
+              <p className="text-[#00ffff] text-sm font-medium">Vídeo Demo</p>
+            )}
           </div>
         </div>
 
-        {/* Controls */}
-        <div className="absolute bottom-2 left-2 right-2 flex justify-between items-center">
+        {/* Swipe indicator for mobile minimized state */}
+        {isMinimized && isMobile && (
+          <div className="absolute top-1/2 left-1 -translate-y-1/2 opacity-50">
+            <svg className="w-4 h-4 text-white animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        )}
+
+        {/* Controls - larger touch targets on mobile */}
+        <div className={`absolute left-2 right-2 flex justify-between items-center ${
+          isMinimized && isMobile ? "bottom-1" : "bottom-2"
+        }`}>
           <button
             onClick={() => setIsPlaying(!isPlaying)}
-            className="w-8 h-8 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition"
+            className={`rounded-full bg-black/50 flex items-center justify-center active:bg-black/80 transition ${
+              isMobile ? "w-10 h-10" : "w-8 h-8"
+            } ${isMinimized && isMobile ? "w-8 h-8" : ""}`}
           >
             {isPlaying ? (
-              <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+              <svg className={`text-white ${isMobile && !isMinimized ? "w-5 h-5" : "w-4 h-4"}`} fill="currentColor" viewBox="0 0 24 24">
                 <path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" />
               </svg>
             ) : (
-              <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+              <svg className={`text-white ${isMobile && !isMinimized ? "w-5 h-5" : "w-4 h-4"}`} fill="currentColor" viewBox="0 0 24 24">
                 <path d="M8 5v14l11-7z" />
               </svg>
             )}
@@ -176,9 +244,11 @@ const StickyVideoWidget = () => {
           {isMinimized && (
             <button
               onClick={() => setIsVisible(false)}
-              className="w-8 h-8 rounded-full bg-black/50 flex items-center justify-center hover:bg-black/70 transition"
+              className={`rounded-full bg-black/50 flex items-center justify-center active:bg-black/80 transition ${
+                isMobile ? "w-10 h-10" : "w-8 h-8"
+              } ${isMinimized && isMobile ? "w-8 h-8" : ""}`}
             >
-              <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className={`text-white ${isMobile && !isMinimized ? "w-5 h-5" : "w-4 h-4"}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
